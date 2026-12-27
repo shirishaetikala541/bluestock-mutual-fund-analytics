@@ -125,10 +125,6 @@ Interactive slicers allow filtering by fund house, category, plan type, and othe
 
 **Shirisha Etikala**
 
-B.Tech Computer Science and Engineering
-
-Kamala Institute of Technology and Science (KITS)
-
 GitHub: https://github.com/shirishaetikala541
 
 ---
