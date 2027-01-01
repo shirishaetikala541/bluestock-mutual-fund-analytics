@@ -1,7 +1,24 @@
+from pathlib import Path
+from datetime import datetime
 import pandas as pd
 import requests
-import os
 
+# --------------------------------------------------
+# Project Paths
+# --------------------------------------------------
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+OUTPUT_FOLDER = BASE_DIR / "data" / "raw" / "nav_api"
+OUTPUT_FOLDER.mkdir(parents=True, exist_ok=True)
+
+LOG_FOLDER = BASE_DIR / "logs"
+LOG_FOLDER.mkdir(exist_ok=True)
+
+LOG_FILE = LOG_FOLDER / "nav_fetch.log"
+
+# --------------------------------------------------
+# Mutual Fund Scheme Codes
+# --------------------------------------------------
 schemes = {
     "HDFC_Top_100_Direct": 125497,
     "SBI_Bluechip": 119551,
@@ -11,29 +28,66 @@ schemes = {
     "Kotak_Bluechip": 120841
 }
 
-output_folder = "data/raw/nav_api"
-os.makedirs(output_folder, exist_ok=True)
+print("=" * 50)
+print("Bluestock Mutual Fund NAV Auto Fetch")
+print("=" * 50)
 
+success = 0
+failed = 0
+
+# --------------------------------------------------
+# Download NAV Data
+# --------------------------------------------------
 for name, code in schemes.items():
+
     url = f"https://api.mfapi.in/mf/{code}"
 
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
 
-        if response.status_code == 200:
-            data = response.json()
+        data = response.json()
 
-            df = pd.DataFrame(data["data"])
+        df = pd.DataFrame(data["data"])
 
-            filename = os.path.join(output_folder, f"{name}.csv")
-            df.to_csv(filename, index=False)
+        filename = OUTPUT_FOLDER / f"{name}.csv"
+        df.to_csv(filename, index=False)
 
-            print(f"✓ Saved {filename}")
+        success += 1
 
-        else:
-            print(f"Failed : {name}")
+        message = (
+            f"{datetime.now():%Y-%m-%d %H:%M:%S} "
+            f"SUCCESS - {name}"
+        )
+
+        print(f"✓ Saved {filename.name}")
+
+        with open(LOG_FILE, "a", encoding="utf-8") as log:
+            log.write(message + "\n")
 
     except Exception as e:
-        print(e)
 
-print("\nAll NAV data downloaded successfully.")
+        failed += 1
+
+        message = (
+            f"{datetime.now():%Y-%m-%d %H:%M:%S} "
+            f"ERROR - {name} - {e}"
+        )
+
+        print(f"✗ Failed : {name}")
+
+        with open(LOG_FILE, "a", encoding="utf-8") as log:
+            log.write(message + "\n")
+
+# --------------------------------------------------
+# Summary
+# --------------------------------------------------
+print("\n" + "=" * 50)
+print("NAV Download Completed")
+print("=" * 50)
+
+print(f"Successful : {success}")
+print(f"Failed     : {failed}")
+
+print(f"\nCSV Folder : {OUTPUT_FOLDER}")
+print(f"Log File   : {LOG_FILE}")
